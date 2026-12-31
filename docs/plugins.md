@@ -6,15 +6,17 @@
 
 ## 快速上手
 
-复制下面的完整代码，打开轻哩「设置 › 插件 › 从剪贴板安装」，确认安装。长按首页的视频卡片，点「复制 BV 号」，再到备忘录里粘贴，应该能看到以 `BV` 开头的视频编号。
+复制下面的完整代码，打开轻哩「设置 › 插件」，点右上角「＋ › 从剪贴板安装」，确认安装。长按首页的视频卡片，点「复制 BV 号」，再到备忘录里粘贴，应该能看到以 `BV` 开头的视频编号。
 
 ```js
 // ==LiLite==
-// @name        复制 BV 号
 // @id          com.example.copy-bvid
+// @name        复制 BV 号
+// @versionCode 1
 // @version     1.0
 // @description 长按视频卡片复制 BV 号
 // @icon        doc.on.doc orange
+// @permission  clipboard
 // ==/LiLite==
 
 lilite.menu.video('复制 BV 号', video => {
@@ -28,8 +30,50 @@ lilite.menu.video('复制 BV 号', video => {
 
 - 给用户写插件时，只交付一个完整的 `.js` 代码块，包含头部和实现。用简短的中文写 `@name`，可选填 `@author` 和 `@icon`（SF Symbols 名称，后面可加颜色）。
 - 新插件请换成自己的 `@id`。用 3 到 80 个英文字母、数字、点、短横线或下划线，首尾不能是点。App 会把字母转成小写。
-- 更新时保留原来的 `@id`，调高 `@version`，再安装即可沿用设置。如果原来没写 `@id`，就继续省略，并保持名称、作者和脚本类型不变。安装时应看到「更新」。
-- 也可以在「设置 › 插件」里选择「从文件安装」或「从网址安装」。
+- 更新时保留原来的 `@id`，把 `@versionCode` 加大，再安装即可沿用设置。原来没写 `@id` 的插件，看它详情页里源代码的头部，App 保存或发布时会补上。
+- 右上角「＋」里也能选「从文件安装」或「从网址安装」。
+
+## 头部：插件信息和权限
+
+头部和安卓的清单一样，写明插件是谁、第几版、要用什么。插件接口现在是 2.0：`@versionCode` 和 `@permission` 必须写，缺一个就装不上。
+
+| 字段 | 作用 |
+|---|---|
+| `@id` | 插件 ID，定下来就不能改。改了会被当成另一个插件 |
+| `@name` | 名称，随时可以改 |
+| `@versionCode` | 版本号，正整数。每次更新都要变大，App 只看它判断有没有新版 |
+| `@version` | 版本名称，给人看的，例如 `1.2` |
+| `@minApi` | 需要的最低接口版本，现在是 `2.0`，一般不用写 |
+| `@permission` | 要用的权限，逗号隔开，可以写多行。什么都不需要就写 `none` |
+| `@connect` | 要连的网站，只写域名，空格隔开。写 `example.com` 也包含它的子域名；不写就是任何网站 |
+| `@changelog` | 这一版改了什么，一行一条，可以写多行 |
+| `@description`、`@author`、`@icon` | 介绍、作者、图标 |
+
+权限没声明就用不了：调用会抛异常，注册不生效，日志里会写缺哪一个。用户装的时候能看到全部权限，以后可以逐个关掉，所以只写真正用到的，并且让插件在被关掉一项时还能正常工作。
+
+| `@permission` | 要用到这些时声明 |
+|---|---|
+| `feed`、`comments`、`dynamics` | `lilite.feed.*`、`lilite.comments.*`、`lilite.dynamics.*` |
+| `danmaku` | `lilite.danmaku.*` |
+| `player` | `lilite.player.*`、`lilite.listen.*` |
+| `network` | `fetch`、`WebSocket`、`lilite.download`、`GM_xmlhttpRequest`，以及显示别的网站的图片和网页 |
+| `biliRead` | `lilite.bili.get`、`user`、`request`、`run` |
+| `biliWrite` | `lilite.bili.post`、`lilite.live.send`，还有 `request`、`run` 里会改动账号的操作 |
+| `cookie` | `lilite.bili.cookie()`，连 B站 的登录服务，或者把登录 Cookie 发给别的网站。**高危** |
+| `rewrite` | `lilite.api.*` |
+| `actions` | `lilite.actions.*` |
+| `app` | 改 App 的设置、布局、主题、图标 |
+| `ai` | `lilite.ai` |
+| `ui` | `lilite.ui.*` |
+| `clipboard` | `lilite.copy`、`lilite.photos.copy` |
+| `files`、`photos`、`download` | `lilite.files.*`；`lilite.photos.*` 和 `lilite.download` 存进相册（`to: 'photos'`）；`lilite.cache.*` |
+| `device` | `lilite.device.*`、`lilite.notify.*` |
+| `live`、`agent`、`plugins`、`toy` | 同名的 `lilite.*` |
+
+设置、`localStorage`、菜单、页面、面板和提示不需要权限。
+
+- `cookie` 等于用户的登录状态。声明了也不会直接给，第一次用到时用户要再点一次「允许」；发到别的网站时，会写明发给谁。能用 `lilite.bili.get`、`post`、`request` 就不要用它。
+- 发布到市场：打开插件详情页点「发布到插件市场」，先验证 B站 账号，几分钟内自动审核。市场里显示昵称和 UID；偷登录信息、偷偷操作账号的插件会被下架，并永久禁止投稿。
 
 ## 必须遵守
 
@@ -41,7 +85,7 @@ lilite.menu.video('复制 BV 号', video => {
 6. 给用户看的文字用中文，简短。
 7. 能用高层 API 就别用 `lilite.api.*` 改原始数据（换播放地址用 `player.redirect`，改页面布局用 `lilite.ui`）：筛选用 `filter`，改卡片用 `feed.map`，加功能用 `menu`、`player.button`、`page`、`sheet`、`video.section`、`feed.tab`。
 8. 所有回调都可以是 `async`；顶层也可以直接 `await`。
-9. 不要读取或要求用户提供 Cookie、密码、API Key；`lilite.bili.get/post` 自动带登录态，`lilite.ai` 自动用用户填好的模型。
+9. 不要让用户粘贴 Cookie、密码、API Key；`lilite.bili.get/post` 自动带登录态，`lilite.ai` 自动用用户填好的模型。
 10. 弹幕的 `filter` / `map` 和 `feed.map` 会对每一项调用，要快，不要在里面 `await`。要查接口的（成分、粉丝数）用 `comments.badge`，它在后台慢慢算。评论的 `filter` 和 `map` 每页一共只等 2 秒，超时就按原样显示。
 11. 只想读内容（比如记下评论里的图片）就不要返回 `false`：`c => c.pictures.length > 0 && 记下(c)` 会把没有图的评论全部隐藏。写成 `c => { if (c.pictures.length) 记下(c); return true }`。
 12. 页面函数（render）每次打开、刷新都会调用。打开就该看到的内容（排行、列表、详情）直接在 render 里 `await` 取，用户一打开就有；只有很慢的事（问 AI、几十次请求）才放进按钮或后台，结果存进 render 外面的变量，再 `refresh()`，不要在 render 里每次都做。
@@ -54,9 +98,12 @@ lilite.menu.video('复制 BV 号', video => {
 | 首页/搜索/相关推荐里不显示某些视频 | `lilite.feed.filter(video => …)` |
 | 隐藏某些评论 / 动态 / 弹幕 | `lilite.comments.filter`、`lilite.dynamics.filter`、`lilite.danmaku.filter` |
 | 长按视频多一个选项 | `lilite.menu.video(标题, video => …)` |
+| 长按视频标题多一个选项；选中评论文字后多一个选项 | `lilite.menu.title(标题, video => …)`；`lilite.menu.text(标题, ({ text }) => …)` |
 | 播放页多一个按钮 | `lilite.player.button(标题, (video, state) => …, { place: 'inlineBottom' })`，`place` 决定它直接出现在画面上的哪里 |
 | 按钮亮起、换字、加角标、先藏起来 | `const b = lilite.player.button(…)`，之后 `b.update({ active: true, badge: '3' })` |
 | 画面上一直显示点什么（剩余时间、比分、歌词） | `lilite.player.overlay((video, state) => [ …Block ], { place: 'topRight' })` |
+| 缩成应用内小窗、小窗里显示弹幕或文字 | `lilite.player.mini()`、`lilite.app.settings.set('play.miniBullets', true)`、`lilite.player.overlay(…, { mini: true })` |
+| 立刻飞一条自己看的弹幕 | `lilite.danmaku.show('前方高能', { color: 'yellow' })` |
 | 换掉点赞、收藏、分享、关注、发弹幕这些按钮的行为 | `lilite.actions.on('favorite', async video => { …; return true })` |
 | 替用户按下 App 的按钮 | `lilite.actions.run('like')` |
 | 隐藏、换掉 App 页面里的某一块，或在旁边加内容 | `lilite.ui.hide('video.tags')`、`lilite.ui.replace(位置, …)`、`lilite.ui.insert(位置, …)` |
@@ -82,9 +129,12 @@ lilite.menu.video('复制 BV 号', video => {
 | 让 AI 总结、分类、翻译、打分 | `await lilite.ai(问题)`、`await lilite.ai({ prompt, json: true })` |
 | 首页多一个频道 | `lilite.feed.tab(标题, async page => 视频数组)` |
 | 首页右上角多一个按钮、底栏多一个栏目 | `lilite.page(标题, render, { entry: 'home' })`、`{ entry: 'tab' }` |
+| 打开 App 自己的页面（历史、稍后再看、插件、设置里的某一类…） | `lilite.app.open('plugins')`，全部名字用 `await lilite.app.pages()` 查 |
+| 「我的」页或首页右上角加一个按了就做事的入口 | `lilite.ui.entry(标题, () => …, { place: 'mine', symbol })` |
+| 听视频（只听声音）、播放列表 | `lilite.listen.play(视频或数组)`、`add`、`next`、`lilite.listen.on('track', state => …)` |
 | 改评论、动态的正文 | `lilite.comments.map`、`lilite.dynamics.map` |
 | 不看置顶的购物广告评论 | `lilite.comments.filter(c => !(c.pinned && c.goods))` |
-| 动态、大图、专栏、私信、直播弹幕、弹幕列表的菜单 | `lilite.menu.dynamic / image / article / message / live / danmaku / season` |
+| 动态、大图、专栏、私信、直播弹幕、弹幕列表的菜单 | `lilite.menu.dynamic / image / article / message / live / danmaku / season / favorite` |
 | 直播间弹幕（记录、筛选、提醒、自动回复） | `lilite.live.on('message', (m, room) => …)`、`lilite.live.filter`、`lilite.live.send` |
 | 把图片、视频存进相册，自己起文件名 | `lilite.photos.save(网址, { name, album })` |
 | 把图片拷贝到剪贴板（`lilite.copy` 只能复制文字） | `lilite.photos.copy(网址)` |
@@ -125,9 +175,12 @@ App 会用自己的卡片样式画 Block，你负责把内容组织好：
 
 ```js
 // ==LiLite==
+// @id          com.example.title-filter
 // @name        标题党屏蔽
+// @versionCode 1
 // @version     1.0
 // @description 不显示太短的视频和标题里带屏蔽词的视频
+// @permission  feed
 // ==/LiLite==
 
 const s = lilite.settings({
@@ -146,7 +199,11 @@ lilite.feed.filter(video => {
 
 ```js
 // ==LiLite==
-// @name 视频小工具
+// @id          com.example.link-copy
+// @name        视频小工具
+// @versionCode 1
+// @version     1.0
+// @permission  biliWrite, clipboard
 // ==/LiLite==
 
 lilite.menu.video('复制标题和链接', video => {
@@ -164,7 +221,11 @@ lilite.menu.video('加入稍后再看', async video => {
 
 ```js
 // ==LiLite==
-// @name 跳过片头
+// @id          com.example.player-tools
+// @name        跳过片头
+// @versionCode 1
+// @version     1.0
+// @permission  player
 // ==/LiLite==
 
 const s = lilite.settings({ skip: { title: '片头长度（秒）', default: 90 } })
@@ -181,7 +242,11 @@ lilite.player.on('end', video => {
 
 ```js
 // ==LiLite==
-// @name 每周必看
+// @id          com.example.stats-page
+// @name        每周必看
+// @versionCode 1
+// @version     1.0
+// @permission  biliRead
 // ==/LiLite==
 
 lilite.page('每周必看', async () => {
@@ -203,7 +268,11 @@ lilite.feed.tab('每周必看', async page => {
 
 ```js
 // ==LiLite==
-// @name 关键词记录
+// @id          com.example.switch-page
+// @name        关键词记录
+// @versionCode 1
+// @version     1.0
+// @permission  feed
 // ==/LiLite==
 
 const load = () => JSON.parse(localStorage.getItem('words') || '[]')
@@ -223,7 +292,11 @@ lilite.feed.filter(video => !load().some(w => video.title.includes(w)))
 
 ```js
 // ==LiLite==
-// @name 看过标记与成分
+// @id          com.example.card-labels
+// @name        看过标记与成分
+// @versionCode 1
+// @version     1.0
+// @permission  feed, comments, player, biliRead
 // ==/LiLite==
 
 const seen = new Set(JSON.parse(localStorage.getItem('seen') || '[]'))
@@ -250,7 +323,11 @@ lilite.comments.badge(async c => {
 
 ```js
 // ==LiLite==
-// @name 片头片尾
+// @id          com.example.segment-skip
+// @name        片头片尾
+// @versionCode 1
+// @version     1.0
+// @permission  danmaku, player
 // ==/LiLite==
 
 const s = lilite.settings({ intro: { title: '片头（秒）', default: 90 }, outro: { title: '片尾（秒）', default: 60 } })
@@ -271,7 +348,11 @@ lilite.danmaku.map(d => { if (/^(哈|h){4,}$/i.test(d.text)) d.text = '哈哈哈
 
 ```js
 // ==LiLite==
-// @name 评论 AI 分析
+// @id          com.example.ai-panel
+// @name        评论 AI 分析
+// @versionCode 1
+// @version     1.0
+// @permission  biliRead, ai
 // ==/LiLite==
 
 lilite.menu.video('AI 分析评论', async video => {
@@ -298,7 +379,11 @@ lilite.menu.video('AI 分析评论', async video => {
 
 ```js
 // ==LiLite==
-// @name 视频数据
+// @id          com.example.video-section
+// @name        视频数据
+// @versionCode 1
+// @version     1.0
+// @permission  biliRead
 // ==/LiLite==
 
 lilite.video.section('数据', async video => {
@@ -318,8 +403,12 @@ lilite.video.section('数据', async video => {
 
 ```js
 // ==LiLite==
-// @name 追更助手
+// @id          com.example.multi-tool
+// @name        追更助手
+// @versionCode 1
+// @version     1.0
 // @description 关注 UP 主更新统计、卡片标记、看过记录、我的页入口
+// @permission  feed, biliRead
 // ==/LiLite==
 
 const store = {
@@ -384,8 +473,12 @@ lilite.feed.map(video => {
 
 ```js
 // ==LiLite==
-// @name 播放器增强
+// @id          com.example.player-buttons
+// @name        播放器增强
+// @versionCode 1
+// @version     1.0
 // @description 画面上的计时、下载按钮、点收藏先选收藏夹
+// @permission  player, network, biliRead, biliWrite, actions
 // ==/LiLite==
 
 lilite.player.overlay((video, state) => {
@@ -424,7 +517,11 @@ lilite.actions.on('favorite', async video => {
 
 ```js
 // ==LiLite==
-// @name 清爽布局
+// @id          com.example.app-pages
+// @name        清爽布局
+// @versionCode 1
+// @version     1.0
+// @permission  biliRead, ui, actions
 // ==/LiLite==
 
 const s = lilite.settings({ tags: { title: '隐藏视频标签', default: true }, hot: { title: '隐藏热搜', default: true } })
@@ -447,7 +544,11 @@ lilite.app.on('url', ({ query }) => lilite.actions.run('search', query.word))
 
 ```js
 // ==LiLite==
-// @name 我的历史
+// @id          com.example.action-row
+// @name        我的历史
+// @versionCode 1
+// @version     1.0
+// @permission  player, network, biliRead, ui, photos
 // ==/LiLite==
 
 lilite.ui.actionBar({ hide: ['dislike'], order: ['favorite', '下载', 'like'] })
@@ -469,7 +570,11 @@ lilite.ui.page('history', async ({ query }) => {
 
 ```js
 // ==LiLite==
-// @name 星夜信使助手
+// @id          com.example.toy-mod
+// @name        星夜信使助手
+// @versionCode 1
+// @version     1.0
+// @permission  toy
 // ==/LiLite==
 
 const helper = lilite.toy.mod('the-starry-flight', mod => {
@@ -499,7 +604,11 @@ lilite.toy.on('message', data => { if (data.slow) lilite.toast('有点卡：' + 
 
 ```js
 // ==LiLite==
-// @name 直播助手
+// @id          com.example.live-room
+// @name        直播助手
+// @versionCode 1
+// @version     1.0
+// @permission  files, device, live
 // ==/LiLite==
 
 const s = lilite.settings({ words: { title: '提醒词（逗号分隔）', default: '抽奖,上车' } })
@@ -517,7 +626,11 @@ lilite.live.on('superchat', (c, room) => lilite.files.append('醒目留言.txt',
 
 ```js
 // ==LiLite==
-// @name 显示真实播放量
+// @id          com.example.api-rewrite
+// @name        显示真实播放量
+// @versionCode 1
+// @version     1.0
+// @permission  rewrite
 // ==/LiLite==
 
 lilite.api.response('/x/web-interface/view', json => {
@@ -577,7 +690,7 @@ GM_addStyle('.ad-report, .right-side-bar { display: none !important; }')
 ## API（lilite.d.ts）
 
 ```ts
-// 轻哩插件 API（apiVersion 1）。插件是一个 .js 文件，运行在 App 内的沙盒里（QuickJS，ES2023）。
+// 轻哩插件 API（接口 2.0）。插件是一个 .js 文件，运行在 App 内的沙盒里（QuickJS，ES2023）。
 // 没有 DOM、没有 Node、不能 import；可以直接用 fetch、WebSocket、localStorage、setTimeout、console、URL、Blob、FormData。
 // 每个「注册」类函数（filter、map、button、page、menu…）都返回一个 Handle：handle.remove() 撤掉它，handle.update({ … }) 改它的标题、图标等。
 // 所有 B站 数据的字段名都沿用 B站 接口的原名（bvid、aid、mid、owner、stat…）。
@@ -664,6 +777,7 @@ interface PlayerState {
   epId: number          // 番剧、影视的单集 id（ep 号），普通视频为 0
   seasonId: number      // 番剧的季 id，普通视频为 0
   fullscreen: boolean
+  mini: boolean         // 缩成了应用内小窗
   danmaku: boolean      // 弹幕开着
   muted: boolean
   ready: boolean        // 画面已经出来
@@ -710,6 +824,10 @@ interface LiveRoom { id: number; title: string; cover: string; user: { mid: numb
 interface LiveMessage { text: string; time: number; user: { mid: number; name: string; medal: string }; paid: boolean; reply: string }
 
 /** App 当前的页面。tab 是底栏栏目，depth 是往里进了几层。 */
+/** 听视频里的一条。id 用来移除，current 是正在听的。 */
+interface ListenTrack { id: string; bvid: string; cid: number; title: string; artist: string; cover: string; duration: number; current: boolean }
+interface ListenState { track: ListenTrack; time: number; duration: number; rate: number; playing: boolean; loading: boolean; repeat: 'pause' | 'list' | 'one' | 'all' | 'shuffle' }
+
 interface AppPage { tab: string; title: string; depth: number; sheet: boolean; fullscreen: boolean; video: Video | null }
 
 /** App 的一个设置项。locked 的只有用户自己能改。 */
@@ -842,6 +960,8 @@ declare const lilite: {
 
   app: {
     version: string; build: string; platform: string
+    /** 插件接口版本，对应头部的 @minApi。 */
+    api: number
     /** 设备和环境：model、system、systemVersion、idiom（phone/pad/mac）、width、height、landscape、safeArea、dark、language、battery、charging、lowPower、network、storageFree、accent（主题色）。 */
     device(): Promise<any>
     /**
@@ -858,6 +978,14 @@ declare const lilite: {
     page(): Promise<AppPage>
     /** 切到底栏的一个栏目：'home' | 'dynamics' | 'messages' | 'favorites' | 'search' | 'mine'，或栏目的名字。 */
     go(tab: string): Promise<boolean>
+    /**
+     * 打开 App 自己的任何一个页面，写 id 或中文名：'history'、'later'、'favorites'、'bangumi'、'subscriptions'、'downloads'、'listen'、'inbox'、'myReplies'、
+     * 'searchResults'、'ranking'、'liveHome'、'toyHome'、'agent'、'themes'、'plugins'（插件页）、'settings'、'settings/playback'（设置里的某一类）…，全部用 pages() 查。
+     * 快捷指令里可以直接用 lilite://page/<id>。
+     * @example lilite.app.open('plugins')
+     */
+    open(page: string): Promise<boolean>
+    pages(): Promise<{ id: string; title: string; url: string }[]>
     /** 返回上一页（或关掉弹出的页面）；没有可返回的是 false。 */
     back(): Promise<boolean>
     /** App 自己的全部设置：先用 list('关键词') 找到 key 和能填的值，再 set。 */
@@ -868,7 +996,7 @@ declare const lilite: {
       set(key: string, value: string | number | boolean): Promise<{ key: string; title: string; before: string; value: string }>
     }
     /**
-     * 布局：底栏栏目和顺序（tabs）、启动页（launch）、首页频道（channels）、首页右上角按钮（homeButton）、我的页栏目（mine）、
+     * 布局：底栏栏目和顺序（tabs）、启动页（launch）、首页频道（channels）、首页左上角按钮（homeLead）和右上角按钮（homeButton）、我的页栏目（mine）、
      * 滑动收起等开关，以及播放器各处的按钮（playerButtons）。get() 的 available 里有能填的值；set 只写要改的。
      * @example await lilite.app.layout.set({ tabs: ['home', 'dynamics', 'mine'], channels: ['推荐', '热门'] })
      */
@@ -949,6 +1077,8 @@ declare const lilite: {
      * @example lilite.danmaku.add(async video => [{ text: '前方高能', time: '1:30', color: 'red', mode: 'top' }])
      */
     add(fn: (video: Video) => NewDanmaku[] | Promise<NewDanmaku[]>): Handle
+    /** 现在就在画面上飞一条弹幕，只有自己看得到，不会发出去。 @example lilite.danmaku.show('前方高能', { color: 'yellow', mode: 'top' }) */
+    show(text: string, options?: { color?: string; mode?: 'scroll' | 'top' | 'bottom'; size?: number }): Promise<void>
   }
 
   menu: {
@@ -975,6 +1105,10 @@ declare const lilite: {
     message(title: string, run: (message: { text: string; mine: boolean; time: number; user: { mid: number; name: string } }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
     /** 长按「收藏」键的菜单（视频页、竖屏、全屏都有）。video 里还有 liked、coins、favorited。 @example lilite.menu.favorite('复制链接', v => lilite.copy('https://b23.tv/' + v.bvid), { symbol: 'link' }) */
     favorite(title: string, run: (video: Video & { liked: boolean; disliked: boolean; coins: number; favorited: boolean }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
+    /** 长按视频页标题的菜单（复制标题、BV 号那里）。 @example lilite.menu.title('搜这个标题', v => lilite.open('bilibili://search?keyword=' + encodeURIComponent(v.title)), { symbol: 'magnifyingglass' }) */
+    title(title: string, run: (video: Video) => any, options?: { symbol?: string; destructive?: boolean }): Handle
+    /** 评论「自由复制」里选中文字后弹出的菜单：text 是选中的，whole 是全文。 @example lilite.menu.text('翻译', async s => lilite.alert('翻译', await lilite.ai('翻译成中文：' + s.text))) */
+    text(title: string, run: (selection: { text: string; whole: string }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
     /** 番剧页的分享菜单。 */
     season(title: string, run: (episode: { epId: number; bvid: string; cid: number; title: string; season: string; cover: string; url: string }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
   }
@@ -983,10 +1117,10 @@ declare const lilite: {
     /**
      * 播放事件：'start' 开始播放一个视频（换 P 也算），'end' 播放结束，'pause' 暂停，'play' 继续，'quality' 画质变了，
      * 'time' 播放中每秒一次（state.time 是当前秒数；要快），'ready' 画面出来了，'seek' 跳转了，'rate' 倍速变了，'buffering' 卡住在缓冲，
-     * 'error' 播放失败（state.error 是原因），'fullscreen' / 'exitFullscreen'，'danmaku' 弹幕开关变了，'pip' 进出画中画，'leave' 离开这个视频。
+     * 'error' 播放失败（state.error 是原因），'fullscreen' / 'exitFullscreen'，'danmaku' 弹幕开关变了，'pip' 进出画中画，'mini' 进出应用内小窗（看 state.mini），'leave' 离开这个视频。
      * @example lilite.player.on('end', video => lilite.toast('看完了：' + video.title))
      */
-    on(event: 'start' | 'end' | 'pause' | 'play' | 'quality' | 'time' | 'ready' | 'seek' | 'rate' | 'buffering' | 'error' | 'fullscreen' | 'exitFullscreen' | 'danmaku' | 'pip' | 'leave', fn: (video: Video, state: PlayerState) => any): Handle
+    on(event: 'start' | 'end' | 'pause' | 'play' | 'quality' | 'time' | 'ready' | 'seek' | 'rate' | 'buffering' | 'error' | 'fullscreen' | 'exitFullscreen' | 'danmaku' | 'pip' | 'mini' | 'leave', fn: (video: Video, state: PlayerState) => any): Handle
     /**
      * 给视频标片段：每个视频（每个分 P）开始播放时调用一次，返回片段数组（最多 50 个）。可以 await（查自己的数据库、问 AI）。
      * 片段和「空降助手」用同一套：自动跳过会提示并可「回看」，'ask' 出「跳过」按钮，'mark' 在进度条上标色。
@@ -1004,9 +1138,10 @@ declare const lilite: {
     /**
      * 画面上的浮层：render(video, state) 返回 Block 数组，直接画在画面上（没有卡片底，适合一两行文字、按钮、进度、html）；返回空数组就不显示。
      * 换视频、暂停、继续时会重画；函数写了 state 参数的，播放中每秒重画一次。其它时候自己调用返回值的 refresh()。
+     * mini: true 时，缩成应用内小窗后也显示（地方小，只放一行短文字）；系统画中画里放不了。
      * @example const o = lilite.player.overlay((v, s) => [{ text: `还剩 ${Math.round((s.duration - s.time) / s.rate / 60)} 分钟` }], { place: 'topRight' })
      */
-    overlay(render: (video: Video, state: PlayerState) => Block[] | null | Promise<Block[] | null>, options?: { place?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight'; hidden?: boolean }): Handle & { refresh(): void }
+    overlay(render: (video: Video, state: PlayerState) => Block[] | null | Promise<Block[] | null>, options?: { place?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight'; hidden?: boolean; mini?: boolean }): Handle & { refresh(): void }
     /** 正在播放的状态；没有在播放时是 null。 */
     state(): Promise<PlayerState | null>
     /** 跳到第几秒。 */
@@ -1052,6 +1187,8 @@ declare const lilite: {
     setRepeat(mode: 'pause' | 'order' | 'one' | 'cycle' | 'related'): Promise<void>
     fullscreen(on?: boolean): Promise<void>
     pip(): Promise<void>
+    /** 缩成应用内小窗继续播；false 回到视频页（不在小窗里时得到 false）。小窗里显示弹幕是设置项：lilite.app.settings.set('play.miniBullets', true)。 */
+    mini(on?: boolean): Promise<boolean>
     next(): Promise<void>
     previous(): Promise<void>
     /** 重新取地址并接着播。 */
@@ -1121,6 +1258,12 @@ declare const lilite: {
      */
     button(places: PageName | 'video.actions' | (PageName | 'video.actions')[], title: string, run: (context: any) => any,
            options?: { symbol?: string; id?: string; active?: boolean; hidden?: boolean; badge?: string }): Handle
+    /**
+     * 加一个按了就执行函数的入口：place 'mine'（默认）是「我的」页里的一行，'settings' 是「设置 › 插件」顶部的一行，'home' 是首页右上角的图标，可以写数组。
+     * 要打开自己的页面用 lilite.page 的 entry。
+     * @example lilite.ui.entry('插件', () => lilite.app.open('plugins'), { symbol: 'puzzlepiece.extension', color: 'purple' })
+     */
+    entry(title: string, run: () => any, options?: { place?: 'mine' | 'settings' | 'home' | ('mine' | 'settings' | 'home')[]; symbol?: string; color?: Color; hidden?: boolean }): Handle
     /**
      * 视频标题下面那一排：hide 去掉哪些，order 排在前面的顺序（可以写自己按钮的 id 或标题），没写到的接在后面。
      * @example lilite.ui.actionBar({ hide: ['dislike'], order: ['favorite', 'like', 'coin'] })
@@ -1194,6 +1337,11 @@ declare const lilite: {
     /** 当前登录的账号，没登录时是 null。 */
     user(): Promise<Account | null>
     /**
+     * 当前账号的登录 Cookie：{ SESSDATA, bili_jct, DedeUserID, …, header }，header 是拼好的整行。
+     * 高危：头部要声明 // @permission cookie，第一次用还会请用户同意。能用 get / post / request 就不要用它。
+     */
+    cookie(): Promise<{ header: string; [name: string]: string }>
+    /**
      * bilibili.com 的任何地址、任何方法，用当前账号。form 是表单，json 是 JSON 内容，body 可以是字节；sign: 'wbi' | 'app' 指定签名（一般不用写）；
      * as: 'json'（默认）| 'text' | 'bytes' | 'response'。check: false 时 code 不为 0 也不抛错。登录和账号安全的接口不开放。
      */
@@ -1215,6 +1363,33 @@ declare const lilite: {
     state(): Promise<LiveRoom | null>
     /** 发一条直播弹幕（最多 40 字）。 */
     send(text: string): Promise<void>
+  }
+
+  /** 听视频：只听声音的播放队列，锁屏和后台也能继续。 */
+  listen: {
+    /** 'track' 换了一条、'play' / 'pause'、'stop' 听完或关掉（这时 state 是 null）。 */
+    on(event: 'track' | 'play' | 'pause' | 'stop', fn: (state: ListenState | null) => any): Handle
+    /** 正在听的，没有时是 null。 */
+    state(): Promise<ListenState | null>
+    queue(): Promise<ListenTrack[]>
+    /** 开始听一个视频，或把一组视频（最多 100 个）当播放列表从第 index 个听起。start 是从第几秒开始。 @example lilite.listen.play((await lilite.bili.get('/x/web-interface/popular', { ps: 20 })).data.list) */
+    play(videos: VideoRef | VideoRef[], options?: { index?: number; start?: number | string }): Promise<boolean>
+    /** 加到播放列表最后。 */
+    add(videos: VideoRef | VideoRef[]): Promise<boolean>
+    /** 从播放列表移除，写 id 或 BV 号。 */
+    remove(id: string): Promise<boolean>
+    pause(): Promise<boolean>
+    /** 继续；什么都没在听时，接着上次的听。 */
+    resume(): Promise<boolean>
+    next(): Promise<boolean>
+    previous(): Promise<boolean>
+    seek(time: number | string): Promise<boolean>
+    /** 0.5–2。 */
+    setRate(rate: number): Promise<boolean>
+    setRepeat(mode: 'pause' | 'list' | 'one' | 'all' | 'shuffle'): Promise<boolean>
+    stop(): Promise<boolean>
+    /** 打开听视频页面。 */
+    open(): Promise<boolean>
   }
 
   /** 插件自己的文件夹：没有大小限制，比 localStorage 适合放大的数据、图片、下载的文件。路径里可以带子文件夹。 */
